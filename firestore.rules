@@ -1,0 +1,122 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all unspecified paths by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidBlock(block) {
+      return block in [
+        'Khagaria Sadar',
+        'Alauli',
+        'Gogri',
+        'Parbatta',
+        'Beldaur',
+        'Chautham',
+        'Mansi'
+      ];
+    }
+
+    function isValidCategory(category) {
+      return category in [
+        'natural',
+        'economic',
+        'infrastructural',
+        'technological',
+        'marketing'
+      ];
+    }
+
+    function isValidHelpRequestPayload(data) {
+      return data.keys().hasAll([
+        'userId',
+        'farmerName',
+        'block',
+        'village',
+        'cropType',
+        'problemCategory',
+        'description',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'farmerName',
+        'block',
+        'village',
+        'cropType',
+        'problemCategory',
+        'description',
+        'status',
+        'farmerNote',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.userId)
+      && data.userId == request.auth.uid
+      && data.farmerName is string && data.farmerName.size() >= 2 && data.farmerName.size() <= 80
+      && data.block is string && isValidBlock(data.block)
+      && data.village is string && data.village.size() >= 2 && data.village.size() <= 100
+      && data.cropType is string && data.cropType.size() >= 2 && data.cropType.size() <= 60
+      && data.problemCategory is string && isValidCategory(data.problemCategory)
+      && data.description is string && data.description.size() >= 10 && data.description.size() <= 800
+      && data.status is string && data.status in ['submitted', 'resolved']
+      && (!data.keys().hasAny(['farmerNote']) || (data.farmerNote is string && data.farmerNote.size() <= 300))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /helpRequests/{requestId} {
+      allow get: if isSignedIn()
+        && isValidId(requestId)
+        && existing().userId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidHelpRequestPayload(incoming())
+        && incoming().status == 'submitted'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidHelpRequestPayload(incoming())
+        && existing().userId == request.auth.uid
+        && existing().status != 'resolved'
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'farmerNote', 'status', 'updatedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(requestId)
+        && existing().userId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "HelpRequest": {
+      "title": "HelpRequest",
+      "description": "A village-level farmer support and agricultural advisory request submitted in Khagaria District.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the farmer submitting the request.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerName": {
+          "type": "string",
+          "description": "Full name of the farmer or FPO representative.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "block": {
+          "type": "string",
+          "description": "Administrative block in Khagaria District, Bihar.",
+          "enum": [
+            "Khagaria Sadar",
+            "Alauli",
+            "Gogri",
+            "Parbatta",
+            "Beldaur",
+            "Chautham",
+            "Mansi"
+          ]
+        },
+        "village": {
+          "type": "string",
+          "description": "Village or Gram Panchayat name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "cropType": {
+          "type": "string",
+          "description": "Primary crop or farming activity affected (e.g., Maize, Paddy, Vegetables).",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "problemCategory": {
+          "type": "string",
+          "description": "Primary AgroMitrr agricultural problem domain.",
+          "enum": [
+            "natural",
+            "economic",
+            "infrastructural",
+            "technological",
+            "marketing"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the field issue, flood impact, or scheme/input need.",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "status": {
+          "type": "string",
+          "description": "Current resolution lifecycle state of the request.",
+          "enum": [
+            "submitted",
+            "resolved"
+          ]
+        },
+        "farmerNote": {
+          "type": "string",
+          "description": "Optional follow-up or resolution note from the farmer.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the request was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the request was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "farmerName",
+        "block",
+        "village",
+        "cropType",
+        "problemCategory",
+        "description",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/helpRequests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/HelpRequest"
+      },
+      "description": "Owner-scoped collection of Khagaria farmer help requests and local advisory tickets."
+    }
+  }
+}
